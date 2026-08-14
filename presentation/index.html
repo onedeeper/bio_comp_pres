@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Conformal Prediction · ADORE Biocomp Workshop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Outfit:wght@300;400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #07080c;
+      --bg-2: #10141c;
+      --card: #161b24;
+      --ink: #f4efe6;
+      --muted: #9aa3b5;
+      --dim: #6b7384;
+      --line: rgba(244, 239, 230, 0.1);
+      --coral: #ff5a3c;
+      --teal: #3ee0c0;
+      --amber: #f0b429;
+      --fi: #3ee0c0;
+      --fd: #f0b429;
+      --mort: #ff5a3c;
+      --shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background: #000;
+      color: var(--ink);
+      font-family: Outfit, system-ui, sans-serif;
+      overflow: hidden;
+    }
+
+    .stage {
+      width: 100vw;
+      height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #000;
+    }
+
+    .frame {
+      width: 1920px;
+      height: 1080px;
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%) scale(var(--scale, 1));
+      background: var(--bg);
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 72px 120px 110px;
+      display: none;
+      flex-direction: column;
+      background: var(--bg);
+    }
+    .slide.on {
+      display: flex;
+      z-index: 1;
+    }
+
+    .bg-photo {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: 70% center;
+      z-index: 0;
+    }
+    .bg-photo::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, rgba(7,8,12,0.88) 0%, rgba(7,8,12,0.42) 40%, rgba(7,8,12,0.12) 68%, rgba(7,8,12,0.08) 100%);
+    }
+    .bg-photo.center-dark::after {
+      background:
+        linear-gradient(180deg, rgba(7,8,12,0.28) 0%, rgba(7,8,12,0.78) 100%);
+    }
+    .slide > *:not(.bg-photo) { position: relative; z-index: 1; }
+
+    h1 {
+      font-family: Syne, sans-serif;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 0.92;
+      font-size: 92px;
+    }
+    h2 {
+      font-family: Syne, sans-serif;
+      font-weight: 700;
+      letter-spacing: -0.035em;
+      line-height: 1.05;
+      font-size: 52px;
+      max-width: 18ch;
+    }
+    .kicker {
+      font-family: IBM Plex Mono, monospace;
+      font-size: 13px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--teal);
+      margin-bottom: 18px;
+    }
+    .lede {
+      color: var(--muted);
+      font-weight: 300;
+      font-size: 24px;
+      line-height: 1.45;
+      max-width: 36ch;
+      margin-top: 22px;
+    }
+    .muted { color: var(--muted); }
+    .dim { color: var(--dim); }
+    .coral { color: var(--coral); }
+    .teal { color: var(--teal); }
+    .amber { color: var(--amber); }
+
+    .chrome {
+      position: absolute;
+      left: 120px;
+      right: 120px;
+      bottom: 42px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      z-index: 5;
+      font-family: IBM Plex Mono, monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--dim);
+      pointer-events: none;
+    }
+    .chrome .grow { flex: 1; height: 1px; background: var(--line); position: relative; }
+    .chrome .grow span {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      background: var(--teal);
+      width: 0;
+      transition: width 0.4s ease;
+    }
+    .help {
+      position: absolute;
+      top: 42px;
+      right: 120px;
+      z-index: 5;
+      font-family: IBM Plex Mono, monospace;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--dim);
+    }
+
+    .takeaway {
+      display: inline-block;
+      border: 1px solid rgba(62,224,192,0.35);
+      color: var(--teal);
+      font-family: IBM Plex Mono, monospace;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      padding: 10px 16px;
+      border-radius: 999px;
+      margin: 8px 0 4px;
+      max-width: 62ch;
+    }
+    .dist {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+    }
+    .dist svg { width: 100%; height: 460px; display: block; }
+    .flow {
+      display: grid;
+      grid-template-columns: 1fr 36px 1fr 36px 1fr 36px 1fr;
+      align-items: stretch;
+      flex: 1;
+      min-height: 0;
+      margin-top: 28px;
+    }
+    .flow-step {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 22px 18px 16px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .flow-ico {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 12px;
+    }
+    .flow-ico svg { width: 32px; height: 32px; }
+    .flow-arrow {
+      display: grid;
+      place-items: center;
+      color: var(--teal);
+      font-size: 28px;
+      opacity: 0.7;
+    }
+    .flow-viz {
+      margin-top: 16px;
+      flex: 1;
+      min-height: 180px;
+      background: #0a0d14;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      overflow: hidden;
+    }
+    .flow-viz svg { width: 100%; height: 100%; display: block; }
+    .flow-step .n {
+      font-family: IBM Plex Mono, monospace;
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      color: var(--dim);
+      margin-bottom: 8px;
+    }
+    .flow-step h3 {
+      font-family: Syne, sans-serif;
+      font-size: 22px;
+      letter-spacing: -0.03em;
+      margin-bottom: 10px;
+    }
+    .flow-step p { color: var(--muted); font-size: 15px; line-height: 1.4; font-weight: 300; }
+    .assume {
+      font-family: IBM Plex Mono, monospace;
+      font-size: 13px;
+      color: var(--dim);
+      margin-top: 4px;
+    }
+
+    .set-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 22px;
+      flex: 1;
+      min-height: 0;
+      margin-top: 22px;
+    }
+    .set-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .set-card .viz {
+      height: 280px;
+      background: #0a0d14;
+      border-bottom: 1px solid var(--line);
+    }
+    .set-card .viz svg { width: 100%; height: 100%; display: block; }
+    .set-card .body { padding: 20px 22px 22px; }
+    .set-card .clin {
+      margin-top: 12px;
+      font-family: IBM Plex Mono, monospace;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+    }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 22px; margin-top: auto; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; flex: 1; align-items: center; }
+    .grid-4 { display: grid; grid-template-columns: 1.15fr 1fr 1.25fr 0.75fr; gap: 16px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 20px 22px 18px;
+    }
+    .card h3 {
+      font-family: Syne, sans-serif;
+      font-size: 20px;
+      letter-spacing: -0.03em;
+      margin: 10px 0 8px;
+    }
+    .card p { color: var(--muted); font-size: 15px; line-height: 1.45; font-weight: 300; }
+    .card .tag {
+      font-family: IBM Plex Mono, monospace;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    .viz-card { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+    .viz-card .viz {
+      height: 300px;
+      background: #0a0d14;
+      border-bottom: 1px solid var(--line);
+    }
+    .viz-card .viz svg { width: 100%; height: 100%; display: block; }
+    .viz-card .body { padding: 20px 22px 22px; }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-top: auto;
+    }
+    .step {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 28px 26px;
+      min-height: 280px;
+    }
+    .step .n {
+      font-family: Syne, sans-serif;
+      font-size: 28px;
+      color: var(--teal);
+      letter-spacing: -0.04em;
+    }
+    .step h3 {
+      font-family: Syne, sans-serif;
+      font-size: 18px;
+      margin: 14px 0 8px;
+      letter-spacing: -0.03em;
+    }
+    .step p { color: var(--muted); font-size: 14px; line-height: 1.4; font-weight: 300; }
+
+    .stamp {
+      display: inline-block;
+      border: 3px solid var(--coral);
+      color: var(--coral);
+      font-family: Syne, sans-serif;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      font-size: clamp(28px, 3.2vw, 48px);
+      padding: 10px 18px;
+      transform: rotate(-6deg);
+      border-radius: 6px;
+    }
+
+    .statrow {
+      display: flex;
+      gap: 28px;
+      margin-top: 28px;
+      flex-wrap: wrap;
+    }
+    .stat .v {
+      font-family: Syne, sans-serif;
+      font-size: 40px;
+      letter-spacing: -0.04em;
+      line-height: 1;
+    }
+    .stat .l {
+      font-family: IBM Plex Mono, monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    .mri {
+      width: 210px;
+      height: 210px;
+      border-radius: 18px;
+      object-fit: cover;
+      object-position: center 20%;
+      background: #000;
+      box-shadow: var(--shadow);
+    }
+    .mri.lg {
+      width: 540px;
+      height: 540px;
+      border-radius: 28px;
+    }
+
+    .pie {
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);
+    }
+    .legend { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+    .legend b { color: var(--ink); font-weight: 500; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+
+    .set {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--line);
+      background: #0d1118;
+      border-radius: 999px;
+      padding: 6px 10px 6px 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .icon {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+    }
+    .icon.fi { background: rgba(62,224,192,0.18); color: var(--fi); }
+    .icon.fd { background: rgba(240,180,41,0.18); color: var(--fd); }
+    .icon.m { background: rgba(255,90,60,0.18); color: var(--mort); }
+
+    .case {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr 1.25fr 0.75fr;
+      gap: 16px;
+      align-items: center;
+      padding: 18px 0;
+      border-top: 1px solid var(--line);
+    }
+    .case-h {
+      font-family: IBM Plex Mono, monospace;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--dim);
+      padding-bottom: 8px;
+    }
+    .who { display: flex; gap: 14px; align-items: center; }
+    .who .meta { font-size: 13px; color: var(--muted); line-height: 1.45; }
+    .who .meta b { color: var(--ink); font-weight: 500; }
+    .pred { display: flex; gap: 12px; align-items: center; }
+
+    .badge {
+      font-family: IBM Plex Mono, monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .pathway {
+      flex: 1;
+      min-height: 0;
+      margin-top: 28px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 18px 28px 8px;
+      display: flex;
+    }
+    .pathway svg { width: 100%; height: 100%; display: block; }
+
+    .predictors {
+      display: flex;
+      gap: 12px;
+      margin-top: 28px;
+      flex-wrap: wrap;
+    }
+    .chip {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 10px 16px;
+      font-size: 14px;
+      color: var(--ink);
+      background: var(--card);
+    }
+    .chip span { color: var(--dim); margin-right: 8px; font-family: IBM Plex Mono, monospace; font-size: 11px; letter-spacing: 0.12em; }
+
+    .qr-wrap {
+      background: #07080c;
+      border: 1px solid var(--line);
+      padding: 14px;
+      border-radius: 20px;
+      width: 248px;
+    }
+    .qr-wrap img { width: 100%; display: block; border-radius: 8px; }
+    .app-readout {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .prob {
+      display: grid;
+      grid-template-columns: 168px 1fr 92px;
+      gap: 14px;
+      align-items: center;
+    }
+    .prob .name { font-size: 16px; color: var(--ink); }
+    .prob .pct {
+      font-family: IBM Plex Mono, monospace;
+      font-size: 15px;
+      text-align: right;
+    }
+    .track {
+      height: 8px;
+      background: #0d1118;
+      border: 1px solid var(--line);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .track > i {
+      display: block;
+      height: 100%;
+      border-radius: 99px;
+      min-width: 6px;
+    }
+
+    .formula {
+      font-family: IBM Plex Mono, monospace;
+      font-size: 22px;
+      color: var(--teal);
+      margin-top: 22px;
+    }
+
+    .callout {
+      margin-top: auto;
+      border-left: 3px solid var(--teal);
+      padding: 4px 0 4px 16px;
+      color: var(--muted);
+      font-size: 16px;
+      max-width: 52ch;
+      font-weight: 300;
+    }
+
+    .split-copy { max-width: 46%; }
+    .mondrian-slide {
+      display: grid;
+      grid-template-columns: 1fr 1.08fr;
+      gap: 56px;
+      flex: 1;
+      min-height: 0;
+      align-items: center;
+    }
+    .mondrian-slide .board {
+      height: min(100%, 780px);
+      min-height: 0;
+    }
+    .mondrian-slide .board svg { width: 100%; height: 100%; display: block; }
+
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div class="frame" id="frame">
+
+      <div class="help">← → &nbsp; F fullscreen</div>
+      <div class="chrome">
+        <div>ADORE · Biocomp</div>
+        <div class="grow"><span id="bar"></span></div>
+        <div id="num">01 / 12</div>
+      </div>
+
+      <!-- 1 Title -->
+      <section class="slide on">
+        <div class="bg-photo" style="background-image:url('assets/hero_distribution.png')"></div>
+        <div class="kicker">ADORE biocomp workshop</div>
+        <h1>Conformal<br>Prediction</h1>
+        <p class="lede">Model-agnostic, distribution-free uncertainty quantification for machine learning.</p>
+        <div class="statrow" style="margin-top:auto">
+          <div class="stat"><div class="v coral">this</div><div class="l">patient</div></div>
+          <div class="stat"><div class="v teal">1 − ε</div><div class="l">coverage</div></div>
+          <div class="stat"><div class="v">any</div><div class="l">model</div></div>
+        </div>
+      </section>
+
+      <!-- 2 What a model gives you -->
+      <section class="slide">
+        <div class="kicker">01 · The usual output</div>
+        <h2>What a machine learning model gives you</h2>
+        <div class="grid-2" style="margin-top:28px">
+          <div>
+            <div class="stamp">Independent</div>
+            <p class="lede" style="max-width:28ch">A point prediction. One label. The softmax winner. A forced guess, even when the model should hesitate.</p>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <div class="card">
+              <div class="tag coral">Missing</div>
+              <h3>No interval</h3>
+              <p>Nothing tells you how wide the plausible outcomes are for this person.</p>
+            </div>
+            <div class="card">
+              <div class="tag coral">Missing</div>
+              <h3>No abstention</h3>
+              <p>The model cannot say “I have never seen a patient like this.”</p>
+            </div>
+            <div class="card">
+              <div class="tag coral">Missing</div>
+              <h3>No individual guarantee</h3>
+              <p>Accuracy is a population average. Care is delivered one patient at a time.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 Where uncertainty comes from -->
+      <section class="slide">
+        <div class="kicker">02 · Two kinds of not-knowing</div>
+        <h2>Where does the prediction uncertainty come from?</h2>
+        <div class="grid-3" style="margin-top:28px; flex:1; min-height:0">
+          <div class="card viz-card">
+            <div class="viz" aria-hidden="true">
+              <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid meet">
+                <defs>
+                  <filter id="glow-a" x="-50%" y="-50%" width="200%" height="200%">
+                    <feGaussianBlur stdDeviation="6" result="b"/>
+                    <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+                  </filter>
+                </defs>
+                <circle cx="198" cy="148" r="92" fill="rgba(244,239,230,0.05)"/>
+                <circle cx="162" cy="118" r="7" fill="#e8e2d6" opacity="0.95"/>
+                <circle cx="214" cy="108" r="6" fill="#ddd6c8" opacity="0.9"/>
+                <circle cx="186" cy="176" r="8" fill="#f4efe6" opacity="0.95"/>
+                <circle cx="236" cy="154" r="6" fill="#e4ddd0" opacity="0.9"/>
+                <circle cx="148" cy="158" r="7" fill="#f0eadf" opacity="0.92"/>
+                <circle cx="228" cy="122" r="5" fill="#d8d1c3" opacity="0.85"/>
+                <circle cx="176" cy="132" r="6" fill="#eee8dc" opacity="0.95"/>
+                <circle cx="248" cy="178" r="7" fill="#e6dfd2" opacity="0.9"/>
+                <circle cx="132" cy="142" r="5" fill="#dcd5c7" opacity="0.8"/>
+                <circle cx="208" cy="188" r="6" fill="#f2ece1" opacity="0.92"/>
+                <circle cx="168" cy="98" r="5" fill="#cfc8ba" opacity="0.75"/>
+                <circle cx="252" cy="136" r="6" fill="#eae3d6" opacity="0.88"/>
+                <circle cx="194" cy="86" r="4" fill="#c4bdb0" opacity="0.7"/>
+                <circle cx="122" cy="168" r="6" fill="#ddd6c8" opacity="0.82"/>
+                <circle cx="218" cy="78" r="4" fill="#bbb4a6" opacity="0.65"/>
+                <circle cx="270" cy="162" r="5" fill="#d4cdbf" opacity="0.78"/>
+                <circle cx="156" cy="198" r="6" fill="#e8e1d4" opacity="0.88"/>
+                <circle cx="240" cy="198" r="5" fill="#d0c9bb" opacity="0.8"/>
+                <circle cx="110" cy="128" r="4" fill="#c8c1b3" opacity="0.62"/>
+                <circle cx="284" cy="148" r="5" fill="#dcd5c7" opacity="0.72"/>
+                <circle cx="178" cy="214" r="5" fill="#cfc8ba" opacity="0.7"/>
+                <circle cx="222" cy="216" r="4" fill="#c4bdb0" opacity="0.65"/>
+                <circle cx="140" cy="88" r="4" fill="#bbb4a6" opacity="0.58"/>
+                <circle cx="260" cy="108" r="4" fill="#c8c1b3" opacity="0.62"/>
+                <circle cx="98" cy="152" r="3" fill="#b7b0a2" opacity="0.5"/>
+                <circle cx="300" cy="170" r="4" fill="#c4bdb0" opacity="0.55"/>
+                <circle cx="190" cy="64" r="3" fill="#b0a99c" opacity="0.48"/>
+                <circle cx="204" cy="236" r="4" fill="#c0b9ab" opacity="0.55"/>
+                <circle cx="172" cy="154" r="7" fill="#f7f2e8" opacity="0.95"/>
+                <circle cx="226" cy="142" r="6" fill="#efe9de" opacity="0.92"/>
+                <circle cx="154" cy="136" r="5" fill="#e2dbce" opacity="0.88"/>
+                <circle cx="200" cy="168" r="6" fill="#f4efe6"/>
+                <circle cx="188" cy="116" r="5" fill="#ebe5d9" opacity="0.9"/>
+                <circle cx="212" cy="132" r="8" fill="#f4efe6"/>
+                <circle cx="200" cy="148" r="11" fill="#ff5a3c" filter="url(#glow-a)"/>
+              </svg>
+            </div>
+            <div class="body">
+              <div class="tag coral">Aleatoric · irreducible</div>
+              <h3>The world is noisy</h3>
+              <p>Dense data, but biology is still ambiguous. Two similar gliomas can diverge. More data will not erase this.</p>
+            </div>
+          </div>
+          <div class="card viz-card">
+            <div class="viz" aria-hidden="true">
+              <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid meet">
+                <defs>
+                  <filter id="glow-t" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation="3" result="b"/>
+                    <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+                  </filter>
+                </defs>
+                <line x1="48" y1="252" x2="352" y2="252" stroke="rgba(244,239,230,0.18)" stroke-width="1.5"/>
+                <line x1="48" y1="48" x2="48" y2="252" stroke="rgba(244,239,230,0.18)" stroke-width="1.5"/>
+                <line x1="70" y1="228" x2="340" y2="72" stroke="#3ee0c0" stroke-width="4" stroke-linecap="round" filter="url(#glow-t)"/>
+                <circle cx="92" cy="214" r="11" fill="#f4efe6"/>
+                <circle cx="186" cy="162" r="11" fill="#f4efe6"/>
+                <circle cx="324" cy="82" r="11" fill="#f4efe6"/>
+              </svg>
+            </div>
+            <div class="body">
+              <div class="tag teal">Epistemic · sparse data</div>
+              <h3>Too few examples</h3>
+              <p>A correctly specified model still wobbles where examples are few — rare physiology, younger patients, unusual volumes.</p>
+            </div>
+          </div>
+          <div class="card viz-card">
+            <div class="viz" aria-hidden="true">
+              <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid meet">
+                <defs>
+                  <filter id="glow-c" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation="3" result="b"/>
+                    <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+                  </filter>
+                </defs>
+                <line x1="48" y1="252" x2="352" y2="252" stroke="rgba(244,239,230,0.18)" stroke-width="1.5"/>
+                <line x1="48" y1="48" x2="48" y2="252" stroke="rgba(244,239,230,0.18)" stroke-width="1.5"/>
+                <path d="M70 92 C 150 48, 220 210, 340 236" fill="none" stroke="#ff5a3c" stroke-width="4" stroke-linecap="round" filter="url(#glow-c)"/>
+                <circle cx="92" cy="214" r="11" fill="#f4efe6"/>
+                <circle cx="186" cy="162" r="11" fill="#f4efe6"/>
+                <circle cx="324" cy="82" r="11" fill="#f4efe6"/>
+              </svg>
+            </div>
+            <div class="body">
+              <div class="tag amber">Epistemic · misspecified</div>
+              <h3>Wrong shape of the world</h3>
+              <p>The same sparse pattern, a misspecified form. We can be confidently wrong about the curve we chose.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4 Distribution of strangeness -->
+      <section class="slide">
+        <div class="kicker">03 · A layer around any model</div>
+        <h2 style="max-width:24ch;font-size:44px">How strange is this patient?</h2>
+        <div class="takeaway">High global performance does not guarantee individual safety.</div>
+        <div class="dist">
+          <svg viewBox="0 0 1100 430" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+            <defs>
+              <linearGradient id="fill-ok" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#3ee0c0" stop-opacity="0.55"/>
+                <stop offset="100%" stop-color="#3ee0c0" stop-opacity="0.04"/>
+              </linearGradient>
+              <linearGradient id="fill-out" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ff5a3c" stop-opacity="0.4"/>
+                <stop offset="100%" stop-color="#ff5a3c" stop-opacity="0.04"/>
+              </linearGradient>
+              <filter id="glow-d" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="5" result="b"/>
+                <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+            <!-- axes -->
+            <line x1="80" y1="340" x2="1040" y2="340" stroke="rgba(244,239,230,0.28)" stroke-width="1.5"/>
+            <text x="80" y="368" fill="#6b7384" font-family="IBM Plex Mono, monospace" font-size="13">typical</text>
+            <text x="1040" y="368" fill="#6b7384" font-family="IBM Plex Mono, monospace" font-size="13" text-anchor="end">strange →</text>
+            <text x="560" y="398" fill="#9aa3b5" font-family="IBM Plex Mono, monospace" font-size="14" text-anchor="middle">nonconformity score  α</text>
+
+            <!-- density left of threshold -->
+            <path d="M80,340 C120,330 150,250 190,170 C230,90 270,48 320,42 C370,38 410,70 450,110 C490,150 530,185 580,205 C620,222 660,232 704,248 L704,340 Z" fill="url(#fill-ok)"/>
+            <!-- density right of threshold -->
+            <path d="M704,248 C760,268 810,286 860,300 C910,314 960,326 1040,336 L1040,340 L704,340 Z" fill="url(#fill-out)"/>
+            <!-- outline -->
+            <path d="M80,340 C120,330 150,250 190,170 C230,90 270,48 320,42 C370,38 410,70 450,110 C490,150 530,185 580,205 C620,222 660,232 704,248 C760,268 810,286 860,300 C910,314 960,326 1040,336" fill="none" stroke="#f4efe6" stroke-width="2" opacity="0.55"/>
+
+            <!-- calibration ticks -->
+            <g stroke="#3ee0c0" stroke-width="2.5" opacity="0.85">
+              <line x1="210" y1="340" x2="210" y2="328"/>
+              <line x1="250" y1="340" x2="250" y2="326"/>
+              <line x1="288" y1="340" x2="288" y2="327"/>
+              <line x1="330" y1="340" x2="330" y2="325"/>
+              <line x1="372" y1="340" x2="372" y2="328"/>
+              <line x1="418" y1="340" x2="418" y2="329"/>
+              <line x1="460" y1="340" x2="460" y2="330"/>
+              <line x1="508" y1="340" x2="508" y2="331"/>
+              <line x1="555" y1="340" x2="555" y2="332"/>
+              <line x1="602" y1="340" x2="602" y2="333"/>
+              <line x1="648" y1="340" x2="648" y2="334"/>
+            </g>
+            <g stroke="#ff5a3c" stroke-width="2.5" opacity="0.8">
+              <line x1="760" y1="340" x2="760" y2="332"/>
+              <line x1="820" y1="340" x2="820" y2="333"/>
+              <line x1="890" y1="340" x2="890" y2="334"/>
+            </g>
+
+            <!-- threshold -->
+            <line x1="704" y1="36" x2="704" y2="340" stroke="#3ee0c0" stroke-width="2" stroke-dasharray="7 7"/>
+            <rect x="718" y="44" width="168" height="28" rx="6" fill="#0d1118"/>
+            <text x="802" y="64" fill="#3ee0c0" font-family="IBM Plex Mono, monospace" font-size="14" text-anchor="middle">1 − ε  quantile</text>
+
+            <!-- typical patient -->
+            <circle cx="330" cy="118" r="11" fill="#3ee0c0" filter="url(#glow-d)"/>
+            <text x="330" y="96" fill="#3ee0c0" font-family="IBM Plex Mono, monospace" font-size="13" text-anchor="middle">in the set</text>
+
+            <!-- this patient -->
+            <circle cx="868" cy="304" r="13" fill="#ff5a3c" filter="url(#glow-d)"/>
+            <text x="868" y="282" fill="#ff5a3c" font-family="IBM Plex Mono, monospace" font-size="13" text-anchor="middle">this patient</text>
+          </svg>
+        </div>
+        <p class="formula" style="margin-top:0">P(true label ∈ prediction set) ≥ 1 − ε</p>
+        <p class="assume">Assumption: exchangeability. Scores more extreme than the quantile are left out of the set.</p>
+      </section>
+
+      <!-- 5 Mechanism -->
+      <section class="slide">
+        <div class="kicker">04 · The mechanism</div>
+        <h2 style="max-width:28ch;font-size:44px">Calculating the strangeness score</h2>
+        <div class="flow">
+          <div class="flow-step">
+            <div class="flow-ico" style="background:rgba(62,224,192,0.12)">
+              <svg viewBox="0 0 44 44" fill="none">
+                <rect x="4" y="8" width="14" height="28" rx="2" stroke="#3ee0c0" stroke-width="2"/>
+                <rect x="26" y="8" width="14" height="28" rx="2" stroke="#3ee0c0" stroke-width="2"/>
+                <path d="M18 22 H26" stroke="#3ee0c0" stroke-width="2"/>
+              </svg>
+            </div>
+            <div class="n">01</div>
+            <h3>Calibration</h3>
+            <p>Set aside patients. Learn what typical error looks like — without retraining the model.</p>
+            <div class="flow-viz" aria-hidden="true">
+              <svg viewBox="0 0 240 260" preserveAspectRatio="xMidYMid meet">
+                <text x="58" y="36" text-anchor="middle" fill="#6b7384" font-family="IBM Plex Mono, monospace" font-size="12">FIT</text>
+                <text x="182" y="36" text-anchor="middle" fill="#6b7384" font-family="IBM Plex Mono, monospace" font-size="12">HOLD-OUT</text>
+                <line x1="120" y1="48" x2="120" y2="236" stroke="rgba(244,239,230,0.18)" stroke-width="1.5" stroke-dasharray="4 4"/>
+                <g fill="#3ee0c0">
+                  <circle cx="38" cy="78" r="8"/><circle cx="58" cy="78" r="8"/><circle cx="78" cy="78" r="8"/>
+                  <circle cx="38" cy="108" r="8"/><circle cx="58" cy="108" r="8"/><circle cx="78" cy="108" r="8"/>
+                  <circle cx="38" cy="138" r="8"/><circle cx="58" cy="138" r="8"/><circle cx="78" cy="138" r="8"/>
+                  <circle cx="38" cy="168" r="8"/><circle cx="58" cy="168" r="8"/><circle cx="78" cy="168" r="8"/>
+                  <circle cx="48" cy="198" r="8"/><circle cx="68" cy="198" r="8"/>
+                </g>
+                <g fill="#f4efe6">
+                  <circle cx="162" cy="108" r="8"/><circle cx="184" cy="108" r="8"/><circle cx="202" cy="108" r="8"/>
+                  <circle cx="172" cy="140" r="8"/><circle cx="194" cy="140" r="8"/>
+                  <circle cx="182" cy="172" r="8"/>
+                </g>
+              </svg>
+            </div>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">
+            <div class="flow-ico" style="background:rgba(255,90,60,0.12)">
+              <svg viewBox="0 0 44 44" fill="none">
+                <path d="M8 6 V38" stroke="#ff5a3c" stroke-width="2"/>
+                <path d="M6 12 H12 M6 20 H14 M6 28 H12" stroke="#ff5a3c" stroke-width="2"/>
+                <circle cx="30" cy="22" r="5" fill="#ff5a3c"/>
+                <circle cx="24" cy="30" r="2.5" fill="#f4efe6" opacity="0.7"/>
+                <circle cx="34" cy="14" r="2.5" fill="#f4efe6" opacity="0.7"/>
+                <circle cx="22" cy="16" r="2" fill="#f4efe6" opacity="0.5"/>
+                <path d="M14 22 H24" stroke="#ff5a3c" stroke-width="2" stroke-dasharray="2 2"/>
+              </svg>
+            </div>
+            <div class="n">02</div>
+            <h3>Nonconformity α</h3>
+            <p>How different is this new example from the set? Any score works. The guarantee does not care.</p>
+            <div class="flow-viz" aria-hidden="true">
+              <svg viewBox="0 0 240 260" preserveAspectRatio="xMidYMid meet">
+                <g fill="#c8c2b6" opacity="0.9">
+                  <circle cx="86" cy="118" r="10"/>
+                  <circle cx="112" cy="138" r="10"/>
+                  <circle cx="74" cy="148" r="10"/>
+                  <circle cx="104" cy="104" r="10"/>
+                  <circle cx="94" cy="132" r="10"/>
+                </g>
+                <line x1="112" y1="124" x2="168" y2="72" stroke="#ff5a3c" stroke-width="2.5" stroke-dasharray="5 4"/>
+                <circle cx="180" cy="62" r="13" fill="#ff5a3c"/>
+                <text x="180" y="40" text-anchor="middle" fill="#ff5a3c" font-family="IBM Plex Mono, monospace" font-size="13">new</text>
+                <text x="148" y="88" fill="#ff5a3c" font-family="IBM Plex Mono, monospace" font-size="16">α</text>
+                <text x="120" y="232" text-anchor="middle" fill="#6b7384" font-family="IBM Plex Mono, monospace" font-size="12">distance to the set</text>
+              </svg>
+            </div>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">
+            <div class="flow-ico" style="background:rgba(244,239,230,0.08)">
+              <svg viewBox="0 0 44 44" fill="none">
+                <text x="22" y="30" text-anchor="middle" fill="#f4efe6" font-family="Syne, sans-serif" font-size="26" font-weight="700">%</text>
+              </svg>
+            </div>
+            <div class="n">03</div>
+            <h3>P-value</h3>
+            <p>Compare with calibration. What fraction of previous patients were more strange than this one?</p>
+            <div class="flow-viz" aria-hidden="true">
+              <svg viewBox="0 0 240 260" preserveAspectRatio="xMidYMid meet">
+                <text x="120" y="32" text-anchor="middle" fill="#9aa3b5" font-family="IBM Plex Mono, monospace" font-size="12">more strange →</text>
+                <g>
+                  <rect x="28" y="118" width="14" height="78" rx="3" fill="#3ee0c0" opacity="0.35"/>
+                  <rect x="48" y="98" width="14" height="98" rx="3" fill="#3ee0c0" opacity="0.45"/>
+                  <rect x="68" y="82" width="14" height="114" rx="3" fill="#3ee0c0" opacity="0.55"/>
+                  <rect x="88" y="70" width="14" height="126" rx="3" fill="#3ee0c0" opacity="0.7"/>
+                  <rect x="108" y="62" width="14" height="134" rx="3" fill="#3ee0c0"/>
+                  <rect x="128" y="86" width="14" height="110" rx="3" fill="#ff5a3c"/>
+                  <rect x="148" y="132" width="14" height="64" rx="3" fill="#6b7384"/>
+                  <rect x="168" y="148" width="14" height="48" rx="3" fill="#6b7384"/>
+                  <rect x="188" y="160" width="14" height="36" rx="3" fill="#6b7384"/>
+                  <rect x="208" y="170" width="14" height="26" rx="3" fill="#6b7384"/>
+                </g>
+                <text x="120" y="236" text-anchor="middle" fill="#ff5a3c" font-family="IBM Plex Mono, monospace" font-size="14">3 / 10  more strange</text>
+              </svg>
+            </div>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">
+            <div class="flow-ico" style="background:rgba(62,224,192,0.12)">
+              <svg viewBox="0 0 44 44" fill="none">
+                <text x="22" y="28" text-anchor="middle" fill="#3ee0c0" font-family="IBM Plex Mono, monospace" font-size="16">{ y }</text>
+              </svg>
+            </div>
+            <div class="n">04</div>
+            <h3>Prediction set</h3>
+            <p>Keep every label whose p-value exceeds ε. The set contains the truth at least 1 − ε of the time.</p>
+            <div class="flow-viz" aria-hidden="true">
+              <svg viewBox="0 0 240 260" preserveAspectRatio="xMidYMid meet">
+                <!-- braces span Safe + Monitor -->
+                <path d="M38 50 C24 50 24 50 24 64 L24 84 C24 93 14 93 14 95 C24 97 24 97 24 106 L24 126 C24 140 38 140 38 140" fill="none" stroke="#3ee0c0" stroke-width="2.5" stroke-linecap="round"/>
+                <path d="M202 50 C216 50 216 50 216 64 L216 84 C216 93 226 93 226 95 C216 97 216 97 216 106 L216 126 C216 140 202 140 202 140" fill="none" stroke="#3ee0c0" stroke-width="2.5" stroke-linecap="round"/>
+                <rect x="48" y="52" width="144" height="36" rx="10" fill="rgba(62,224,192,0.18)" stroke="#3ee0c0" stroke-width="1.5"/>
+                <text x="120" y="76" text-anchor="middle" fill="#3ee0c0" font-family="IBM Plex Mono, monospace" font-size="13">Safe</text>
+                <rect x="48" y="102" width="144" height="36" rx="10" fill="rgba(240,180,41,0.14)" stroke="#f0b429" stroke-width="1.5"/>
+                <text x="120" y="126" text-anchor="middle" fill="#f0b429" font-family="IBM Plex Mono, monospace" font-size="13">Monitor</text>
+                <rect x="48" y="162" width="144" height="36" rx="10" fill="rgba(244,239,230,0.04)" stroke="rgba(244,239,230,0.18)"/>
+                <text x="120" y="185" text-anchor="middle" fill="#6b7384" font-family="IBM Plex Mono, monospace" font-size="13" text-decoration="line-through">Diseased</text>
+                <text x="120" y="232" text-anchor="middle" fill="#6b7384" font-family="IBM Plex Mono, monospace" font-size="12">kept if p &gt; ε</text>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7 Sets not guesses -->
+      <section class="slide">
+        <div class="kicker">05 · How a clinician should read it</div>
+        <h2>From forced guesses to precision sets</h2>
+        <div class="set-grid">
+          <div class="set-card">
+            <div class="viz" aria-hidden="true">
+              <svg viewBox="0 0 320 280">
+                <text x="28" y="36" fill="#3ee0c0" font-family="IBM Plex Mono, monospace" font-size="13">{ Safe }</text>
+                <rect x="48" y="58" width="224" height="44" rx="12" fill="rgba(62,224,192,0.2)" stroke="#3ee0c0" stroke-width="2"/>
+                <text x="160" y="86" text-anchor="middle" fill="#3ee0c0" font-family="IBM Plex Mono, monospace" font-size="16">Safe</text>
+                <rect x="48" y="112" width="224" height="44" rx="12" fill="none" stroke="rgba(244,239,230,0.14)" stroke-width="1.5"/>
+                <text x="160" y="140" text-anchor="middle" fill="#3d4452" font-family="IBM Plex Mono, monospace" font-size="16">Monitor</text>
+                <rect x="48" y="166" width="224" height="44" rx="12" fill="none" stroke="rgba(244,239,230,0.14)" stroke-width="1.5"/>
+                <text x="160" y="194" text-anchor="middle" fill="#3d4452" font-family="IBM Plex Mono, monospace" font-size="16">Diseased</text>
+                <text x="160" y="246" text-anchor="middle" fill="#9aa3b5" font-family="IBM Plex Mono, monospace" font-size="13">proceed with usual care</text>
+              </svg>
+            </div>
+            <div class="body">
+              <div class="tag teal">Act</div>
+              <h3>{ Safe }</h3>
+              <p>A singleton. High credibility, no likely alternative. The case looks like ones we have already seen.</p>
+            </div>
+          </div>
+          <div class="set-card">
+            <div class="viz" aria-hidden="true">
+              <svg viewBox="0 0 320 280">
+                <text x="28" y="36" fill="#f0b429" font-family="IBM Plex Mono, monospace" font-size="13">{ Safe, Monitor }</text>
+                <rect x="48" y="58" width="224" height="44" rx="12" fill="rgba(62,224,192,0.2)" stroke="#3ee0c0" stroke-width="2"/>
+                <text x="160" y="86" text-anchor="middle" fill="#3ee0c0" font-family="IBM Plex Mono, monospace" font-size="16">Safe</text>
+                <rect x="48" y="112" width="224" height="44" rx="12" fill="rgba(240,180,41,0.16)" stroke="#f0b429" stroke-width="2"/>
+                <text x="160" y="140" text-anchor="middle" fill="#f0b429" font-family="IBM Plex Mono, monospace" font-size="16">Monitor</text>
+                <rect x="48" y="166" width="224" height="44" rx="12" fill="none" stroke="rgba(244,239,230,0.14)" stroke-width="1.5"/>
+                <text x="160" y="194" text-anchor="middle" fill="#3d4452" font-family="IBM Plex Mono, monospace" font-size="16">Diseased</text>
+                <text x="160" y="246" text-anchor="middle" fill="#9aa3b5" font-family="IBM Plex Mono, monospace" font-size="13">do not pick a winner · test more</text>
+              </svg>
+            </div>
+            <div class="body">
+              <div class="tag amber">Test further</div>
+              <h3>{ Safe, Monitor }</h3>
+              <p>The data support more than one future. The set is the message — collapsing it to the mode hides the risk.</p>
+            </div>
+          </div>
+          <div class="set-card">
+            <div class="viz" aria-hidden="true">
+              <svg viewBox="0 0 320 280">
+                <text x="28" y="36" fill="#ff5a3c" font-family="IBM Plex Mono, monospace" font-size="13">{ ∅ }</text>
+                <rect x="48" y="58" width="224" height="44" rx="12" fill="none" stroke="rgba(255,90,60,0.28)" stroke-width="1.5"/>
+                <line x1="62" y1="80" x2="258" y2="80" stroke="#ff5a3c" stroke-width="1.5" opacity="0.7"/>
+                <text x="160" y="86" text-anchor="middle" fill="#6b7384" font-family="IBM Plex Mono, monospace" font-size="16">Safe</text>
+                <rect x="48" y="112" width="224" height="44" rx="12" fill="none" stroke="rgba(255,90,60,0.28)" stroke-width="1.5"/>
+                <line x1="62" y1="134" x2="258" y2="134" stroke="#ff5a3c" stroke-width="1.5" opacity="0.7"/>
+                <text x="160" y="140" text-anchor="middle" fill="#6b7384" font-family="IBM Plex Mono, monospace" font-size="16">Monitor</text>
+                <rect x="48" y="166" width="224" height="44" rx="12" fill="none" stroke="rgba(255,90,60,0.28)" stroke-width="1.5"/>
+                <line x1="62" y1="188" x2="258" y2="188" stroke="#ff5a3c" stroke-width="1.5" opacity="0.7"/>
+                <text x="160" y="194" text-anchor="middle" fill="#6b7384" font-family="IBM Plex Mono, monospace" font-size="16">Diseased</text>
+                <text x="160" y="246" text-anchor="middle" fill="#9aa3b5" font-family="IBM Plex Mono, monospace" font-size="13">out of distribution · you decide</text>
+              </svg>
+            </div>
+            <div class="body">
+              <div class="tag coral">Stop</div>
+              <h3>{ ∅ }</h3>
+              <p>Empty set: “I have never seen a patient like this.” That is a feature. Hand the case back to the human.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8 Study -->
+      <section class="slide">
+        <div class="kicker">06 · Background · the study</div>
+        <h2>One-year function after treatment for contrast-enhancing glioma</h2>
+        <div class="pathway" aria-hidden="true">
+          <svg viewBox="0 0 1640 430">
+            <defs>
+              <linearGradient id="kps-axis" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#ff5a3c"/>
+                <stop offset="38%" stop-color="#f0b429"/>
+                <stop offset="100%" stop-color="#3ee0c0"/>
+              </linearGradient>
+            </defs>
+
+            <!-- one continuous line: surgery through KPS -->
+            <line x1="56" y1="210" x2="760" y2="210" stroke="#9aa3b5" stroke-width="2.5"/>
+            <polygon points="748,202 768,210 748,218" fill="#9aa3b5"/>
+            <line x1="760" y1="210" x2="1560" y2="210" stroke="url(#kps-axis)" stroke-width="4"/>
+
+            <!-- Limited signal -->
+            <g transform="translate(80,210)">
+              <polygon points="0,-22 20,14 -20,14" fill="#f0b429"/>
+              <text x="0" y="6" text-anchor="middle" fill="#07080c" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="700">!</text>
+              <text x="0" y="52" text-anchor="middle" fill="#f4efe6" font-family="Syne, sans-serif" font-size="18">Limited signal</text>
+              <text x="0" y="74" text-anchor="middle" fill="#9aa3b5" font-family="Outfit, sans-serif" font-size="13">future still open</text>
+            </g>
+
+            <!-- Resection -->
+            <g transform="translate(270,210)">
+              <line x1="0" y1="-16" x2="0" y2="16" stroke="#f4efe6" stroke-width="2.5"/>
+              <circle r="6" fill="#07080c" stroke="#3ee0c0" stroke-width="2"/>
+              <text x="0" y="-32" text-anchor="middle" fill="#f4efe6" font-family="Syne, sans-serif" font-size="18">Resection</text>
+              <text x="0" y="52" text-anchor="middle" fill="#9aa3b5" font-family="Outfit, sans-serif" font-size="13">age · preop KPS · volume</text>
+            </g>
+
+            <text x="430" y="192" text-anchor="middle" fill="#3ee0c0" font-family="IBM Plex Mono, monospace" font-size="13">12 months</text>
+
+            <!-- End primary treatment -->
+            <g transform="translate(590,210)">
+              <line x1="0" y1="-16" x2="0" y2="16" stroke="#f4efe6" stroke-width="2.5"/>
+              <circle r="6" fill="#07080c" stroke="#3ee0c0" stroke-width="2"/>
+              <text x="0" y="-32" text-anchor="middle" fill="#f4efe6" font-family="Syne, sans-serif" font-size="17">End primary treatment</text>
+            </g>
+
+            <text x="1160" y="36" text-anchor="middle" fill="#9aa3b5" font-family="IBM Plex Mono, monospace" font-size="13" letter-spacing="0.16em">KPS AT 12 MONTHS</text>
+
+            <!-- Mortality · 0 -->
+            <g transform="translate(780,210)">
+              <g transform="translate(0,-118)">
+                <path d="M-20,78 L-20,22 Q-20,2 0,2 Q20,2 20,22 L20,78 Z" fill="#1a0e0c" stroke="#ff5a3c" stroke-width="2"/>
+                <path d="M-12,78 L-12,86 L12,86 L12,78" fill="none" stroke="#ff5a3c" stroke-width="2"/>
+                <text y="48" text-anchor="middle" fill="#ff5a3c" font-family="IBM Plex Mono, monospace" font-size="11">0</text>
+              </g>
+              <line x1="0" y1="-10" x2="0" y2="12" stroke="#ff5a3c" stroke-width="2"/>
+              <text y="36" text-anchor="middle" fill="#ff5a3c" font-family="IBM Plex Mono, monospace" font-size="14">0</text>
+              <text y="78" text-anchor="middle" fill="#ff5a3c" font-family="Syne, sans-serif" font-size="16">Mortality</text>
+            </g>
+
+            <!-- Dependence 10–60 -->
+            <line x1="858" y1="210" x2="1248" y2="210" stroke="#f0b429" stroke-width="10" opacity="0.28"/>
+            <g transform="translate(1053,210)">
+              <g transform="translate(0,-108)">
+                <rect x="-38" y="58" width="76" height="10" rx="2" fill="none" stroke="#f0b429" stroke-width="2"/>
+                <line x1="-32" y1="68" x2="-32" y2="78" stroke="#f0b429" stroke-width="2"/>
+                <line x1="32" y1="68" x2="32" y2="78" stroke="#f0b429" stroke-width="2"/>
+                <ellipse cx="-18" cy="46" rx="8" ry="7" fill="none" stroke="#f0b429" stroke-width="2"/>
+                <path d="M-10,48 Q8,40 28,48" fill="none" stroke="#f0b429" stroke-width="2"/>
+              </g>
+              <text y="78" text-anchor="middle" fill="#f0b429" font-family="Syne, sans-serif" font-size="16">Dependence</text>
+              <text y="100" text-anchor="middle" fill="#9aa3b5" font-family="IBM Plex Mono, monospace" font-size="13">10 – 60</text>
+            </g>
+
+            <!-- Independence 70–100 -->
+            <line x1="1326" y1="210" x2="1540" y2="210" stroke="#3ee0c0" stroke-width="10" opacity="0.28"/>
+            <g transform="translate(1326,210)">
+              <line x1="0" y1="-10" x2="0" y2="12" stroke="#f4efe6" stroke-width="2"/>
+              <text y="36" text-anchor="middle" fill="#f4efe6" font-family="IBM Plex Mono, monospace" font-size="14">70</text>
+            </g>
+            <g transform="translate(1540,210)">
+              <g transform="translate(0,-118)">
+                <circle cy="18" r="9" fill="none" stroke="#3ee0c0" stroke-width="2"/>
+                <path d="M0,28 L0,58 M0,34 L-16,48 M0,34 L16,20 M0,58 L-12,78 M0,58 L12,78" fill="none" stroke="#3ee0c0" stroke-width="2" stroke-linecap="round"/>
+              </g>
+              <line x1="0" y1="-10" x2="0" y2="12" stroke="#3ee0c0" stroke-width="2"/>
+              <text y="36" text-anchor="middle" fill="#3ee0c0" font-family="IBM Plex Mono, monospace" font-size="14">100</text>
+              <text y="78" text-anchor="middle" fill="#3ee0c0" font-family="Syne, sans-serif" font-size="16">Independence</text>
+              <text y="100" text-anchor="middle" fill="#9aa3b5" font-family="IBM Plex Mono, monospace" font-size="13">70 – 100</text>
+            </g>
+          </svg>
+        </div>
+        <div class="predictors">
+          <div class="chip"><span>01</span> Age at resection</div>
+          <div class="chip"><span>02</span> Preoperative KPS</div>
+          <div class="chip"><span>03</span> Enhancing volume</div>
+          <div class="chip" style="border-color:rgba(62,224,192,0.35);color:var(--teal)">Three predictors. Broader reach.</div>
+        </div>
+      </section>
+
+      <!-- 9 Mr T -->
+      <section class="slide">
+        <div class="kicker">07 · Case study</div>
+        <div class="grid-2" style="grid-template-columns: 0.85fr 1.15fr; gap: 28px">
+          <div>
+            <h2>Mr T</h2>
+            <p class="lede" style="max-width:28ch">If we proceed with standard treatment, what are the probabilities of mortality, functional dependence, or functional independence?</p>
+            <div class="statrow">
+              <div class="stat"><div class="v">52</div><div class="l">years at diagnosis</div></div>
+              <div class="stat"><div class="v">90</div><div class="l">preoperative KPS</div></div>
+              <div class="stat"><div class="v">13<span style="font-size:0.5em"> mL</span></div><div class="l">enhancing volume</div></div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:center;align-items:center">
+            <img class="mri lg" src="assets/mri_mr_t.png" alt="Axial contrast MRI, ring-enhancing glioma" />
+          </div>
+        </div>
+      </section>
+
+      <!-- 10 Mondrian -->
+      <section class="slide">
+        <div class="mondrian-slide">
+          <div>
+            <div class="kicker">08 · Why “Mondrian”</div>
+            <h2>Mondrian conformal prediction</h2>
+            <p class="lede">Like a Mondrian painting, the problem is partitioned into blocks — here, the three KPS futures. Calibration happens <em style="color:var(--ink)">inside</em> each block.</p>
+            <div class="card" style="margin-top:24px;max-width:42ch">
+              <div class="tag teal">Label-conditional coverage</div>
+              <h3>Rare outcomes keep their own guarantee</h3>
+              <p>Independence is common. Death is not. Ordinary CP can look valid on average while failing the minority class. Mondrian CP forbids that.</p>
+            </div>
+            <div class="callout" style="margin-top:22px">Fewer predictors, broader reach — and the uncertainty statement remains valid for each kind of future.</div>
+          </div>
+          <div class="board" aria-hidden="true">
+            <svg viewBox="0 0 640 800">
+              <!-- gutters are the dark ground; cells are the partitions -->
+              <rect width="640" height="800" fill="#07080c"/>
+
+              <!-- Independence · common · large block -->
+              <rect x="0" y="0" width="368" height="508" fill="#102823"/>
+              <g fill="#3ee0c0">
+                <circle cx="48" cy="56" r="3.2" opacity="0.9"/>
+                <circle cx="92" cy="40" r="2.6" opacity="0.7"/>
+                <circle cx="130" cy="78" r="3" opacity="0.85"/>
+                <circle cx="70" cy="110" r="2.4" opacity="0.6"/>
+                <circle cx="168" cy="52" r="2.8" opacity="0.75"/>
+                <circle cx="210" cy="96" r="3.1" opacity="0.8"/>
+                <circle cx="250" cy="44" r="2.5" opacity="0.65"/>
+                <circle cx="290" cy="82" r="2.9" opacity="0.8"/>
+                <circle cx="40" cy="168" r="2.7" opacity="0.7"/>
+                <circle cx="88" cy="190" r="3" opacity="0.85"/>
+                <circle cx="140" cy="150" r="2.5" opacity="0.6"/>
+                <circle cx="186" cy="188" r="3.2" opacity="0.9"/>
+                <circle cx="236" cy="162" r="2.6" opacity="0.7"/>
+                <circle cx="284" cy="204" r="2.8" opacity="0.75"/>
+                <circle cx="318" cy="140" r="2.4" opacity="0.55"/>
+                <circle cx="62" cy="248" r="2.9" opacity="0.8"/>
+                <circle cx="118" cy="270" r="2.5" opacity="0.65"/>
+                <circle cx="164" cy="232" r="3" opacity="0.85"/>
+                <circle cx="214" cy="268" r="2.7" opacity="0.7"/>
+                <circle cx="268" cy="244" r="3.1" opacity="0.8"/>
+                <circle cx="310" cy="286" r="2.4" opacity="0.6"/>
+                <circle cx="44" cy="330" r="2.6" opacity="0.7"/>
+                <circle cx="96" cy="352" r="3" opacity="0.85"/>
+                <circle cx="148" cy="318" r="2.5" opacity="0.65"/>
+                <circle cx="198" cy="348" r="2.8" opacity="0.75"/>
+                <circle cx="252" cy="322" r="3.2" opacity="0.9"/>
+                <circle cx="304" cy="360" r="2.6" opacity="0.7"/>
+                <circle cx="72" cy="410" r="2.7" opacity="0.7"/>
+                <circle cx="128" cy="388" r="2.9" opacity="0.8"/>
+                <circle cx="180" cy="422" r="2.4" opacity="0.55"/>
+                <circle cx="230" cy="392" r="3" opacity="0.85"/>
+                <circle cx="286" cy="418" r="2.5" opacity="0.65"/>
+              </g>
+              <text x="20" y="478" fill="#3ee0c0" font-family="IBM Plex Mono, monospace" font-size="13" letter-spacing="0.12em">INDEPENDENCE</text>
+              <text x="20" y="496" fill="#6b7384" font-family="IBM Plex Mono, monospace" font-size="11">common · calibrate here</text>
+
+              <!-- Dependence · medium -->
+              <rect x="382" y="0" width="258" height="300" fill="#2a220e"/>
+              <g fill="#f0b429">
+                <circle cx="430" cy="48" r="3" opacity="0.85"/>
+                <circle cx="478" cy="36" r="2.5" opacity="0.65"/>
+                <circle cx="522" cy="68" r="2.8" opacity="0.75"/>
+                <circle cx="568" cy="44" r="2.4" opacity="0.6"/>
+                <circle cx="414" cy="110" r="2.9" opacity="0.8"/>
+                <circle cx="468" cy="96" r="3.1" opacity="0.85"/>
+                <circle cx="518" cy="128" r="2.6" opacity="0.7"/>
+                <circle cx="574" cy="108" r="2.5" opacity="0.65"/>
+                <circle cx="442" cy="168" r="2.8" opacity="0.75"/>
+                <circle cx="496" cy="186" r="3" opacity="0.8"/>
+                <circle cx="548" cy="158" r="2.4" opacity="0.55"/>
+                <circle cx="428" cy="228" r="2.7" opacity="0.7"/>
+                <circle cx="486" cy="246" r="2.5" opacity="0.65"/>
+                <circle cx="540" cy="220" r="2.9" opacity="0.8"/>
+              </g>
+              <text x="400" y="272" fill="#f0b429" font-family="IBM Plex Mono, monospace" font-size="13" letter-spacing="0.12em">DEPENDENCE</text>
+              <text x="400" y="290" fill="#6b7384" font-family="IBM Plex Mono, monospace" font-size="11">calibrate here</text>
+
+              <!-- Mortality · rare · small -->
+              <rect x="382" y="314" width="122" height="194" fill="#2a120f"/>
+              <g fill="#ff5a3c">
+                <circle cx="422" cy="360" r="3" opacity="0.9"/>
+                <circle cx="458" cy="392" r="2.6" opacity="0.7"/>
+                <circle cx="434" cy="430" r="2.8" opacity="0.8"/>
+              </g>
+              <text x="394" y="478" fill="#ff5a3c" font-family="IBM Plex Mono, monospace" font-size="12" letter-spacing="0.1em">MORTALITY</text>
+              <text x="394" y="494" fill="#6b7384" font-family="IBM Plex Mono, monospace" font-size="11">rare</text>
+
+              <!-- quiet empty cells — the Mondrian rest -->
+              <rect x="518" y="314" width="122" height="194" fill="#10141c"/>
+              <rect x="0" y="522" width="176" height="278" fill="#10141c"/>
+              <rect x="190" y="522" width="178" height="132" fill="#161b24"/>
+              <rect x="190" y="668" width="178" height="132" fill="#10141c"/>
+              <rect x="382" y="522" width="258" height="278" fill="#0c1018"/>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- 11 Three cases -->
+      <section class="slide" style="padding-top:56px;padding-bottom:96px">
+        <div class="kicker">09 · Sets, not modes</div>
+        <h2 style="max-width:22ch;font-size:40px">When the pie looks reassuring, read the set</h2>
+
+        <div class="grid-4 case-h" style="margin-top:18px">
+          <div>Patient</div><div>Outcome probabilities</div><div>Most probable set</div><div>True outcome</div>
+        </div>
+
+        <div class="case">
+          <div class="who">
+            <img class="mri" src="assets/mri_case_1.png" alt="MRI case 1" style="width:74px;height:74px;border-radius:12px" />
+            <div class="meta"><b>Mr T · 52 y</b><br>KPS 90 · 13 mL</div>
+          </div>
+          <div class="pred">
+            <div class="pie" style="background:conic-gradient(var(--fi) 0 86%, var(--mort) 86% 99%, var(--fd) 99% 100%)"></div>
+            <div class="legend">
+              <div><span class="dot" style="background:var(--fi)"></span>FI <b>86%</b></div>
+              <div><span class="dot" style="background:var(--mort)"></span>M <b>13%</b></div>
+              <div><span class="dot" style="background:var(--fd)"></span>FD <b>1%</b></div>
+            </div>
+          </div>
+          <div>
+            <div class="badge teal">Clear prognosis</div>
+            <div class="set"><span class="pill"><span class="icon fi">↑</span> Independence</span></div>
+          </div>
+          <div class="set"><span class="pill"><span class="icon fi">↑</span> Independence</span></div>
+        </div>
+
+        <div class="case">
+          <div class="who">
+            <img class="mri" src="assets/mri_case_2.png" alt="MRI case 2" style="width:74px;height:74px;border-radius:12px" />
+            <div class="meta"><b>37 y</b><br>KPS 90 · 14 mL</div>
+          </div>
+          <div class="pred">
+            <div class="pie" style="background:conic-gradient(var(--fi) 0 67%, var(--fd) 67% 93%, var(--mort) 93% 100%)"></div>
+            <div class="legend">
+              <div><span class="dot" style="background:var(--fi)"></span>FI <b>67%</b></div>
+              <div><span class="dot" style="background:var(--fd)"></span>FD <b>26%</b></div>
+              <div><span class="dot" style="background:var(--mort)"></span>M <b>7%</b></div>
+            </div>
+          </div>
+          <div>
+            <div class="badge amber">Moderate uncertainty</div>
+            <div class="set">
+              <span class="pill"><span class="icon fd">+</span> Dependence</span>
+              <span class="pill"><span class="icon fi">↑</span> Independence</span>
+            </div>
+          </div>
+          <div class="set"><span class="pill"><span class="icon fd">+</span> Dependence</span></div>
+        </div>
+
+        <div class="case">
+          <div class="who">
+            <img class="mri" src="assets/mri_case_3.png" alt="MRI case 3" style="width:74px;height:74px;border-radius:12px" />
+            <div class="meta"><b>52 y</b><br>KPS 100 · 23 mL</div>
+          </div>
+          <div class="pred">
+            <div class="pie" style="background:conic-gradient(var(--fi) 0 58%, var(--mort) 58% 83%, var(--fd) 83% 100%)"></div>
+            <div class="legend">
+              <div><span class="dot" style="background:var(--fi)"></span>FI <b>58%</b></div>
+              <div><span class="dot" style="background:var(--mort)"></span>M <b>25%</b></div>
+              <div><span class="dot" style="background:var(--fd)"></span>FD <b>17%</b></div>
+            </div>
+          </div>
+          <div>
+            <div class="badge coral">Inconclusive</div>
+            <div class="set">
+              <span class="pill"><span class="icon m">×</span> Mortality</span>
+              <span class="pill"><span class="icon fd">+</span> Dependence</span>
+              <span class="pill"><span class="icon fi">↑</span> Independence</span>
+            </div>
+          </div>
+          <div class="set"><span class="pill"><span class="icon m">×</span> Mortality</span></div>
+        </div>
+      </section>
+
+      <!-- 12 App -->
+      <section class="slide">
+        <div class="kicker">10 · Hands on</div>
+        <h2>Feel free to use the web-based app</h2>
+        <div class="grid-2" style="align-items:center;margin-top:12px;gap:64px">
+          <div class="app-readout">
+            <div class="card">
+              <div class="tag teal">Patient characteristics · Mr T</div>
+              <div class="statrow" style="margin-top:16px">
+                <div class="stat"><div class="v">52</div><div class="l">years at resection</div></div>
+                <div class="stat"><div class="v">90</div><div class="l">preoperative KPS</div></div>
+                <div class="stat"><div class="v">13<span style="font-size:0.5em"> mL</span></div><div class="l">enhancing volume</div></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="tag teal">Full set of probabilities</div>
+              <div style="display:flex;flex-direction:column;gap:14px;margin-top:18px">
+                <div class="prob">
+                  <div class="name">Mortality</div>
+                  <div class="track"><i style="width:13.22%;background:var(--mort)"></i></div>
+                  <div class="pct coral">13.22%</div>
+                </div>
+                <div class="prob">
+                  <div class="name">Dependence</div>
+                  <div class="track"><i style="width:0.70%;background:var(--fd)"></i></div>
+                  <div class="pct amber">0.70%</div>
+                </div>
+                <div class="prob">
+                  <div class="name">Independence</div>
+                  <div class="track"><i style="width:86.08%;background:var(--fi)"></i></div>
+                  <div class="pct teal">86.08%</div>
+                </div>
+              </div>
+              <div class="set" style="margin-top:18px">
+                <span class="pill"><span class="icon fi">↑</span> Independence</span>
+              </div>
+            </div>
+            <p class="lede" style="font-size:18px;max-width:42ch;margin-top:4px">
+              With surgical resection, this patient’s long-term status falls in the predicted set:
+              <b class="teal">functional independence</b>.
+            </p>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:18px">
+            <div class="qr-wrap">
+              <img src="assets/qr.svg" alt="QR code to the prediction app" />
+            </div>
+            <div class="card" style="max-width:280px">
+              <div class="tag teal">Scan to open</div>
+              <h3>Change the three predictors. Watch the set move.</h3>
+              <p>The mode is not the point. The set is.</p>
+            </div>
+            <p class="dim" style="font-size:13px;max-width:280px;text-align:right">Research use only · glioma-kps-prediction.streamlit.app</p>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <script>
+    const slides = [...document.querySelectorAll('.slide')];
+    const bar = document.getElementById('bar');
+    const num = document.getElementById('num');
+    let i = 0;
+
+    function fit() {
+      const s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+      document.getElementById('frame').style.setProperty('--scale', s);
+    }
+    window.addEventListener('resize', fit);
+    fit();
+
+    function render() {
+      slides.forEach((s, k) => s.classList.toggle('on', k === i));
+      const t = slides.length === 1 ? 1 : i / (slides.length - 1);
+      bar.style.width = (t * 100) + '%';
+      num.textContent = String(i + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0');
+    }
+
+    function go(d) {
+      i = Math.max(0, Math.min(slides.length - 1, i + d));
+      render();
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); go(1); }
+      if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); go(-1); }
+      if (e.key === 'Home') { i = 0; render(); }
+      if (e.key === 'End') { i = slides.length - 1; render(); }
+      if (e.key === 'f' || e.key === 'F') {
+        if (!document.fullscreenElement) document.getElementById('frame').requestFullscreen();
+        else document.exitFullscreen();
+      }
+    });
+
+    let touchX = null;
+    document.addEventListener('touchstart', (e) => { touchX = e.changedTouches[0].screenX; }, { passive: true });
+    document.addEventListener('touchend', (e) => {
+      if (touchX == null) return;
+      const dx = e.changedTouches[0].screenX - touchX;
+      if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
+      touchX = null;
+    });
+
+    document.getElementById('frame').addEventListener('click', (e) => {
+      if (e.target.closest('a')) return;
+      const r = e.currentTarget.getBoundingClientRect();
+      go(e.clientX > r.left + r.width * 0.55 ? 1 : -1);
+    });
+
+    render();
+  </script>
+</body>
+</html>
